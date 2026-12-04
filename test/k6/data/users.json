@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Ana Silva",
+    "email": "ana.silva@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Bruno Santos",
+    "email": "bruno.santos@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Carlos Ferreira",
+    "email": "carlos.ferreira@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Diana Lima",
+    "email": "diana.lima@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Eduardo Costa",
+    "email": "eduardo.costa@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Fernanda Oliveira",
+    "email": "fernanda.oliveira@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Gabriel Martins",
+    "email": "gabriel.martins@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Helena Rocha",
+    "email": "helena.rocha@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Igor Alves",
+    "email": "igor.alves@ecomtest.com",
+    "password": "Teste@123"
+  },
+  {
+    "name": "Julia Nunes",
+    "email": "julia.nunes@ecomtest.com",
+    "password": "Teste@123"
+  }
+]
