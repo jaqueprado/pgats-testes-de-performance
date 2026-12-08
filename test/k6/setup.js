@@ -60,36 +60,25 @@ export function setupTestData(testUsers) {
     console.log(`Categoria criada: id ${categoryId}`);
   }
 
-  // 4. Obter produto disponível (ou criar um de fallback para os testes de pedidos)
+  // 4. Criar produto dedicado para o teste com estoque alto.
+  // Não reutilizamos produtos seedados pois o estoque deles (~20 unidades) esgota
+  // rapidamente quando múltiplos VUs adicionam itens ao carrinho em paralelo.
   let productId = null;
-  const prodListRes = http.get(`${BASE_URL}/products`, { headers });
-
-  if (prodListRes.status === 200) {
-    try {
-      // GET /products retorna { items: [...], page, total, totalPages }
-      const prods = prodListRes.json().items || [];
-      if (prods.length > 0) {
-        productId = prods[0].id;
-        console.log(`Produto encontrado: ${prods[0].name} (id: ${productId})`);
-      }
-    } catch (_) {}
-  }
-
-  if (!productId && categoryId) {
+  if (categoryId) {
     const createProdRes = http.post(
       `${BASE_URL}/products`,
       JSON.stringify({
-        name: 'Produto Setup',
-        description: 'Produto criado no setup para testes de pedidos',
-        price: 149.99,
-        stock: 10000,
+        name: 'Produto de Carga - Setup',
+        description: 'Produto criado no setup exclusivamente para testes de carga',
+        price: 49.99,
+        stock: 100000,
         categoryId: categoryId,
       }),
       { headers }
     );
     check(createProdRes, { 'setup: produto criado': (r) => r.status === 201 });
     try { productId = createProdRes.json('id'); } catch (_) {}
-    console.log(`Produto criado: id ${productId}`);
+    console.log(`Produto de teste criado: id ${productId}`);
   }
 
   console.log(`=== Setup concluído | Usuários: ${registeredUsers.length} | Categoria: ${categoryId} | Produto: ${productId} ===`);

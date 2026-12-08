@@ -41,9 +41,10 @@ export function runProductTests(token, data) {
   // 3. Listagem de categorias
   const catRes = http.get(`${BASE_URL}/categories`, { headers });
 
+  // GET /categories retorna { items: [...] }
   check(catRes, {
     'categories GET: status 200':  (r) => r.status === 200,
-    'categories GET: tem dados':   (r) => { try { return Array.isArray(r.json()); } catch (_) { return false; } },
+    'categories GET: tem dados':   (r) => { try { return Array.isArray(r.json().items); } catch (_) { return false; } },
   });
 
   sleep(randomIntBetween(1, 2)); // Think time

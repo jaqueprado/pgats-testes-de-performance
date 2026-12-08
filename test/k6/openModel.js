@@ -38,6 +38,7 @@ import {
 } from './config/environment.js';
 
 import { setupTestData }   from './setup.js';
+import { buildSummary }    from './helpers/summary.js';
 import { runProductTests } from './tests/productsTest.js';
 
 // SharedArray: mesmo mecanismo do closedModel — dados em memória compartilhada
@@ -62,6 +63,10 @@ export const options = {
 
 export function setup() {
   return setupTestData(testUsers);
+}
+
+export function handleSummary(data) {
+  return buildSummary(data);
 }
 
 // No modelo aberto, o foco é simular throughput real de usuários navegando no catálogo.

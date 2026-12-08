@@ -33,6 +33,7 @@ import {
 } from './config/environment.js';
 
 import { setupTestData } from './setup.js';
+import { buildSummary }   from './helpers/summary.js';
 import { runAuthTests }     from './tests/authTest.js';
 import { runProductTests }  from './tests/productsTest.js';
 import { runCartTests }     from './tests/cartTest.js';
@@ -65,6 +66,14 @@ export const options = {
 // O objeto retornado é serializado e passado para cada VU via parâmetro `data`.
 export function setup() {
   return setupTestData(testUsers);
+}
+
+// Gera os artefatos de saída ao final do teste:
+//   OUTPUT_DIR/summary.json — resumo completo com todas as métricas
+//   OUTPUT_DIR/summary.txt  — resumo em texto puro (sem cores ANSI)
+// O diretório é definido pela variável de ambiente OUTPUT_DIR (via run.ps1).
+export function handleSummary(data) {
+  return buildSummary(data);
 }
 
 // Função principal: executada por cada VU em cada iteração.

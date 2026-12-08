@@ -1,7 +1,7 @@
 // Variáveis de ambiente com valores padrão para execução local
 // Para sobrescrever: k6 run -e BASE_URL=http://outro-host:3000 closedModel.js
 
-export const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
+export const BASE_URL = __ENV.BASE_URL || 'http://localhost:3737';
 export const ADMIN_EMAIL = __ENV.ADMIN_EMAIL || 'admin@ecommerce.local';
 export const ADMIN_PASSWORD = __ENV.ADMIN_PASSWORD || '123456';
 

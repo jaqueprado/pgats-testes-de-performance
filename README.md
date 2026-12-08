@@ -9,48 +9,79 @@ Projeto de testes de carga desenvolvido com **k6** sobre a [eCommerce Performanc
 - [k6](https://k6.io/docs/get-started/installation/) instalado
 - API local rodando a partir do fork: [jaqueprado/ecommerce_performance_lab_api](https://github.com/jaqueprado/ecommerce_performance_lab_api)
 
-```bash
+```powershell
 git clone https://github.com/jaqueprado/ecommerce_performance_lab_api.git
 cd ecommerce_performance_lab_api
-npm install && npm start   # porta 3000
+npm install && npm start   # porta 3737
 ```
 
-### Comandos
+### Usando o script run.ps1 (recomendado)
 
-```bash
-# Modelo fechado (VUs)
+O script [`run.ps1`](run.ps1) orquestra a execução e salva automaticamente todos os artefatos de saída em `output\<modelo>_<timestamp>\`:
+
+```powershell
+# Modelo fechado (padrão: 10 VUs)
+.\run.ps1
+
+# Modelo fechado com 20 VUs
+.\run.ps1 -Model closed -PeakVus 20
+
+# Modelo aberto com 10 req/s
+.\run.ps1 -Model open -ArrivalRate 10
+```
+
+### Execução manual (sem artefatos)
+
+```powershell
+# Modelo fechado
 k6 run test/k6/closedModel.js
 
-# Modelo aberto (throughput)
+# Modelo aberto
 k6 run test/k6/openModel.js
 
 # Com variáveis de ambiente customizadas
-k6 run -e BASE_URL=http://localhost:3000 -e PEAK_VUS=20 -e ARRIVAL_RATE=10 test/k6/closedModel.js
+k6 run -e BASE_URL=http://localhost:3737 -e PEAK_VUS=20 test/k6/closedModel.js
 ```
+
+### Artefatos gerados por run.ps1
+
+Cada execução cria uma pasta `output\<modelo>_<timestamp>\` contendo:
+
+| Arquivo | Origem | Conteúdo |
+|---------|--------|----------|
+| `dashboard.html` | `K6_WEB_DASHBOARD_EXPORT` | Dashboard HTML interativo (graficos em tempo real) |
+| `metrics.ndjson` | `--out json` | Metricas brutas em NDJSON (uma linha por evento) |
+| `summary.json` | `handleSummary` | Resumo completo com todas as metricas e checks |
+| `summary.txt` | `handleSummary` | Mesmo resumo em texto puro sem cores ANSI |
+| `run.log` | `Tee-Object` | Saida completa do terminal |
 
 ---
 
 ## Estrutura do projeto
 
 ```
-test/k6/
-├── config/
-│   ├── environment.js      # Variáveis de ambiente
-│   └── thresholds.js       # Thresholds (SLOs)
-├── data/
-│   └── users.json          # Massa de dados para SharedArray
-├── helpers/
-│   ├── auth.js             # Funções de autenticação
-│   ├── dataGenerator.js    # Geração dinâmica de dados únicos
-│   └── metrics.js          # Métricas customizadas
-├── tests/
-│   ├── authTest.js         # Módulo de testes de autenticação
-│   ├── productsTest.js     # Módulo de testes de produtos
-│   ├── cartTest.js         # Módulo de testes de carrinho
-│   └── ordersTest.js       # Módulo de testes de pedidos
-├── setup.js                # Lógica de setup compartilhada
-├── closedModel.js          # Script principal — modelo fechado
-└── openModel.js            # Script principal — modelo aberto
+pgats-testes-de-performance/
+├── run.ps1                 # Script de execução com artefatos de saída
+├── .gitignore
+└── test/k6/
+    ├── config/
+    │   ├── environment.js      # Variáveis de ambiente
+    │   └── thresholds.js       # Thresholds (SLOs)
+    ├── data/
+    │   └── users.json          # Massa de dados para SharedArray
+    ├── helpers/
+    │   ├── auth.js             # Funções de autenticação
+    │   ├── dataGenerator.js    # Geração dinâmica de dados únicos
+    │   ├── metrics.js          # Métricas customizadas
+    │   └── summary.js          # handleSummary compartilhado
+    ├── tests/
+    │   ├── authTest.js         # Módulo de testes de autenticação
+    │   ├── productsTest.js     # Módulo de testes de produtos
+    │   ├── cartTest.js         # Módulo de testes de carrinho
+    │   └── ordersTest.js       # Módulo de testes de pedidos
+    ├── setup.js                # Lógica de setup compartilhada
+    ├── closedModel.js          # Script principal — modelo fechado
+    └── openModel.js            # Script principal — modelo aberto
 ```
 
 ---
@@ -165,7 +196,7 @@ O JWT obtido no login é passado diretamente para todos os módulos que precisam
 **Arquivo:** [`test/k6/config/environment.js`](test/k6/config/environment.js)
 
 ```js
-export const BASE_URL       = __ENV.BASE_URL       || 'http://localhost:3000';
+export const BASE_URL       = __ENV.BASE_URL       || 'http://localhost:3737';
 export const ADMIN_EMAIL    = __ENV.ADMIN_EMAIL    || 'admin@ecommerce.local';
 export const ADMIN_PASSWORD = __ENV.ADMIN_PASSWORD || '123456';
 export const PEAK_VUS       = parseInt(__ENV.PEAK_VUS) || 10;
@@ -291,7 +322,7 @@ O projeto é dividido em módulos com responsabilidades bem definidas:
 |--------|----------|-----------------|
 | **Config** | `config/environment.js`, `config/thresholds.js` | Parâmetros e SLOs centralizados |
 | **Data** | `data/users.json` | Massa de dados externa |
-| **Helpers** | `helpers/auth.js`, `helpers/dataGenerator.js`, `helpers/metrics.js` | Utilitários reutilizáveis |
+| **Helpers** | `helpers/auth.js`, `helpers/dataGenerator.js`, `helpers/metrics.js`, `helpers/summary.js` | Utilitários reutilizáveis |
 | **Tests** | `tests/authTest.js`, `tests/productsTest.js`, `tests/cartTest.js`, `tests/ordersTest.js` | Cenários de negócio isolados |
 | **Setup** | `setup.js` | Preparação de dados compartilhada |
 | **Scripts** | `closedModel.js`, `openModel.js` | Pontos de entrada por modelo de carga |
@@ -355,7 +386,7 @@ Com qualquer carga acima de 10 req/s, 90% das criações de pedido retornam HTTP
 
 | Variável | Padrão | Descrição |
 |----------|--------|-----------|
-| `BASE_URL` | `http://localhost:3000` | URL base da API |
+| `BASE_URL` | `http://localhost:3737` | URL base da API |
 | `ADMIN_EMAIL` | `admin@ecommerce.local` | E-mail do usuário admin |
 | `ADMIN_PASSWORD` | `123456` | Senha do usuário admin |
 | `RAMPUP_VUS` | `5` | VUs alvo do ramp up |
@@ -367,3 +398,4 @@ Com qualquer carga acima de 10 req/s, 90% das criações de pedido retornam HTTP
 | `OPEN_MODEL_DURATION` | `2m` | Duração do modelo aberto |
 | `PRE_ALLOCATED_VUS` | `10` | VUs pré-alocados (modelo aberto) |
 | `MAX_VUS` | `50` | Máximo de VUs (modelo aberto) |
+| `OUTPUT_DIR` | `output` | Diretório de saída para `handleSummary` (definido por `run.ps1`) |
