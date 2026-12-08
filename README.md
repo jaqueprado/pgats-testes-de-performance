@@ -1,13 +1,19 @@
 # Testes de Performance — eCommerce API
 
-Projeto de testes de carga desenvolvido com **k6** sobre a [eCommerce Performance Lab API](https://github.com/tiagotaq/ecommerce_performance_lab_api).
+Projeto de testes de carga desenvolvido com **k6** sobre a [eCommerce Performance Lab API](https://github.com/jaqueprado/ecommerce_performance_lab_api).
 
 ## Como executar
 
 ### Pré-requisitos
 
 - [k6](https://k6.io/docs/get-started/installation/) instalado
-- API local rodando: `npm install && npm start` (porta 3000)
+- API local rodando a partir do fork: [jaqueprado/ecommerce_performance_lab_api](https://github.com/jaqueprado/ecommerce_performance_lab_api)
+
+```bash
+git clone https://github.com/jaqueprado/ecommerce_performance_lab_api.git
+cd ecommerce_performance_lab_api
+npm install && npm start   # porta 3000
+```
 
 ### Comandos
 
@@ -296,31 +302,52 @@ Cada módulo é importado via ES Modules (`import/export`). Os scripts principai
 
 ## Bônus — Endpoints com performance abaixo do SLO
 
-Durante a execução do teste com 10 VUs concorrentes, foram identificados dois endpoints com latência p95 acima do SLO de 400 ms:
+A análise do código-fonte da API (`src/utils/performance.js`) revelou perfis de degradação intencionais embutidos em quatro endpoints. Os dois mais críticos são:
 
-### 1. `GET /search/products`
+### 1. `GET /search/products` — perfil `abrupt-latency`
+
 **Arquivo de teste:** [`test/k6/tests/productsTest.js`](test/k6/tests/productsTest.js)
 
+**Lógica no código-fonte da API:**
 ```js
-const searchRes = http.get(`${BASE_URL}/search/products?q=${term}&limit=10`, { headers });
-
-check(searchRes, {
-  'search/products: tempo de resposta < 400ms': (r) => r.timings.duration < 400,
-});
+// src/utils/performance.js
+if (profile === 'abrupt-latency') delay = rate <= 60 ? 50 : 2000;
 ```
 
-O endpoint de busca realiza filtragem textual sobre todos os produtos em memória, sem indexação. Com o crescimento dos dados durante o teste (criação dinâmica de produtos), a latência aumenta progressivamente, violando o SLO de 400 ms no percentil 95.
+| Throughput global (req/s) | Latência adicionada |
+|---------------------------|---------------------|
+| ≤ 60 req/s                | 50 ms               |
+| > 60 req/s                | **2 000 ms**        |
 
-### 2. `POST /orders`
+Quando o throughput ultrapassa 60 req/s a latência salta abruptamente para 2 000 ms, violando o SLO de 400 ms. O check `'search/products: tempo de resposta < 400ms'` detecta essa violação iteração a iteração.
+
+---
+
+### 2. `POST /orders` — perfil `abrupt-errors`
+
 **Arquivo de teste:** [`test/k6/tests/ordersTest.js`](test/k6/tests/ordersTest.js)
 
+**Lógica no código-fonte da API:**
 ```js
-check(createRes, {
-  'orders POST: tempo de resposta < 500ms': (r) => r.timings.duration < 500,
-});
+// src/utils/performance.js
+if (profile === 'abrupt-errors') { delay = 50; errorChance = rate <= 10 ? 0 : .90; }
 ```
 
-A criação de pedidos envolve validação de estoque, cálculo de totais e persistência em memória. Sob carga concorrente, o endpoint apresenta contenção e latência acima de 400 ms, especialmente quando múltiplos VUs tentam reduzir o estoque do mesmo produto simultaneamente.
+| Throughput global (req/s) | Taxa de erro HTTP 503 |
+|---------------------------|-----------------------|
+| ≤ 10 req/s                | 0%                    |
+| > 10 req/s                | **90%**               |
+
+Com qualquer carga acima de 10 req/s, 90% das criações de pedido retornam HTTP 503. Isso viola os thresholds `order_success_rate` (exige >95% de sucesso) e `http_req_failed` (exige <1% de falhas).
+
+---
+
+### Outros endpoints com degradação detectada
+
+| Endpoint | Perfil | Comportamento |
+|----------|--------|---------------|
+| `GET /products` | `gradual-latency` | 200ms (>30 req/s) → 800ms (>60) → 2 500ms (>100) |
+| `GET /orders` | `gradual-errors` | 15% erros (>30 req/s) → 30% (>60) → 80% (>100) |
 
 ---
 

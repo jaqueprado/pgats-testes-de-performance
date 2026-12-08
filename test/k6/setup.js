@@ -40,8 +40,9 @@ export function setupTestData(testUsers) {
 
   if (catListRes.status === 200) {
     try {
-      const cats = catListRes.json();
-      if (Array.isArray(cats) && cats.length > 0) {
+      // GET /categories retorna { items: [...] }
+      const cats = catListRes.json().items || [];
+      if (cats.length > 0) {
         categoryId = cats[0].id;
         console.log(`Categoria encontrada: ${cats[0].name} (id: ${categoryId})`);
       }
@@ -65,8 +66,9 @@ export function setupTestData(testUsers) {
 
   if (prodListRes.status === 200) {
     try {
-      const prods = prodListRes.json();
-      if (Array.isArray(prods) && prods.length > 0) {
+      // GET /products retorna { items: [...], page, total, totalPages }
+      const prods = prodListRes.json().items || [];
+      if (prods.length > 0) {
         productId = prods[0].id;
         console.log(`Produto encontrado: ${prods[0].name} (id: ${productId})`);
       }

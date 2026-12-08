@@ -36,9 +36,10 @@ export function runAuthTests(data) {
       headers: authHeaders(userToken),
     });
 
+    // GET /auth/me retorna { user: { id, name, email } }
     check(profileRes, {
-      'auth/me: status 200':        (r) => r.status === 200,
-      'auth/me: tem campo email':   (r) => { try { return r.json('email') !== undefined; } catch (_) { return false; } },
+      'auth/me: status 200':    (r) => r.status === 200,
+      'auth/me: tem objeto user': (r) => { try { return r.json('user') !== undefined; } catch (_) { return false; } },
     });
 
     sleep(randomIntBetween(1, 2)); // Think time

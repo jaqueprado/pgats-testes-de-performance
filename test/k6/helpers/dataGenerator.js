@@ -23,20 +23,11 @@ export function generateProduct(categoryId) {
   };
 }
 
+// POST /cart/items aceita { productId, quantity }
+// POST /orders não aceita body — cria pedido a partir do carrinho atual do usuário.
 export function generateCartItem(productId) {
   return {
     productId: productId,
     quantity: Math.floor(Math.random() * 3) + 1,
-  };
-}
-
-export function generateOrder(productId) {
-  return {
-    items: [
-      {
-        productId: productId,
-        quantity: Math.floor(Math.random() * 3) + 1,
-      },
-    ],
   };
 }

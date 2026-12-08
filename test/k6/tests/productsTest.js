@@ -18,9 +18,10 @@ export function runProductTests(token, data) {
   const listRes = http.get(`${BASE_URL}/products`, { headers });
   productListDuration.add(Date.now() - startList);
 
+  // GET /products retorna { items: [...], page, limit, total, totalPages }
   check(listRes, {
-    'products GET: status 200':              (r) => r.status === 200,
-    'products GET: resposta é array':        (r) => { try { return Array.isArray(r.json()); } catch (_) { return false; } },
+    'products GET: status 200':               (r) => r.status === 200,
+    'products GET: tem array items':          (r) => { try { return Array.isArray(r.json().items); } catch (_) { return false; } },
     'products GET: tempo de resposta < 400ms': (r) => r.timings.duration < 400,
   });
 
